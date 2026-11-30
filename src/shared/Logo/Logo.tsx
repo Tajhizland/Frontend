@@ -20,38 +20,47 @@ const Logo: React.FC<LogoProps> = ({
         <div className={"w-full max-w-32 md:max-w-48  flex items-center"}>
         <Link
             href="/"
-            className={`ttnc-logo inline-block text-slate-600  aspect-h-1 aspect-w-4 sm:aspect-w-5 w-full h-0 ${className}`}
+            aria-label="تجهیزلند، صفحه اصلی"
+            className={`ttnc-logo relative block aspect-[4/1] w-full text-slate-600 sm:aspect-[5/1] ${className}`}
         >
 
             {lightLogo && (
                 <Image
-                    className={`hidden  h-full w-full sm:block dark:hidden ${imageClassName} `}
+                    className={`hidden object-contain sm:block dark:hidden ${imageClassName} `}
                     src={lightLogo}
                     alt="Logo"
+                    fill
+                    sizes="(min-width: 768px) 192px, 128px"
                     priority
                 />
             )}
             {lightSmallLogo && (
                 <Image
-                    className={`block  h-full w-full sm:hidden dark:hidden ${imageClassName} `}
+                    className={`block object-contain sm:hidden dark:hidden ${imageClassName} `}
                     src={lightSmallLogo}
                     alt="Logo"
+                    fill
+                    sizes="128px"
                     priority
                 />
             )}
             {darlLogo && (
                 <Image
-                    className={`hidden  h-full w-full sm:dark:block ${imageClassName}`}
+                    className={`hidden object-contain sm:dark:block ${imageClassName}`}
                     src={darlLogo}
                     alt="Logo-Light"
+                    fill
+                    sizes="(min-width: 768px) 192px, 128px"
                     priority
                 />
             )}
             {darkSmallLogo && (
                 <Image
-                    className={`hidden dark:block h-full w-full sm:dark:hidden  ${imageClassName}`}
+                    className={`hidden object-contain dark:block sm:dark:hidden ${imageClassName}`}
                     src={darkSmallLogo}
                     alt="Logo-Light"
+                    fill
+                    sizes="128px"
                     priority
                 />
             )}

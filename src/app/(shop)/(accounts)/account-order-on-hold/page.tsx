@@ -11,7 +11,6 @@ import {isOnHoldOrderRejected} from "@/utils/onHoldOrder";
 import Counter2 from "@/components/Counter/Counter2";
 import Badge from "@/shared/Badge/Badge";
 import Prices from "@/components/Price/Prices";
-import Link from "next/link";
 
 const AccountOrder = () => {
     const [page, setPage] = useState(1);
@@ -36,31 +35,31 @@ const AccountOrder = () => {
     };
     const renderProductItem = (orderItem: OrderItemResponse, index: number) => {
         return (
-            <div key={index} className="flex py-4 sm:py-7 last:pb-0 first:pt-0">
-                <div className="relative h-24 w-16 sm:w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+            <div key={index} className="flex gap-3 py-4 sm:gap-4 sm:py-7 last:pb-0 first:pt-0">
+                <div className="relative h-20 w-16 sm:h-24 sm:w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
                     <Image
                         fill
                         sizes="100px"
                         src={`${process.env.NEXT_PUBLIC_IMAGE_BASE_URL}/product/${orderItem.product.images[0].url}`}
                         alt={orderItem.product.name}
-                        className="h-full w-full object-cover object-center"
+                        className="h-full w-full object-contain object-center"
                     />
                 </div>
 
-                <div className="mr-4 flex flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div>
-                        <div className="flex justify-between ">
+                        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:justify-between">
                             <div>
-                                <h3 className="text-base font-medium line-clamp-1">{orderItem.product.name}</h3>
+                                <h3 className="line-clamp-2 break-words text-sm font-medium leading-6 sm:text-base">{orderItem.product.name}</h3>
                                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                                     <span>{orderItem.productColor.color_name}</span>
                                     <span className="mx-2 border-l border-slate-200 dark:border-slate-700 h-4"></span>
                                 </p>
                             </div>
-                            <Prices className="mt-0.5 ml-2" price={orderItem.price}/>
+                            <Prices className="mt-0.5 shrink-0" price={orderItem.price}/>
                         </div>
                     </div>
-                    <div className="flex flex-1 items-end justify-between text-sm">
+                    <div className="flex flex-1 items-end justify-between text-xs sm:text-sm">
                         <p className="text-gray-500 dark:text-slate-400 flex items-center">
                             <span className="hidden sm:inline-block">تعداد</span>
                             <span className="inline-block sm:hidden">x</span>
@@ -77,12 +76,12 @@ const AccountOrder = () => {
     const renderOrder = (item: OnHoldOrderResponse) => {
         const rejected = isOnHoldOrderRejected(item);
         return (
-            <div className="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden z-0">
+            <div key={item.id} className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden z-0">
                 <div
-                    className="flex flex-col sm:flex-row sm:justify-between sm:items-center p-4 sm:p-8 bg-slate-50 dark:bg-slate-500/5">
+                    className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center p-4 sm:p-8 bg-slate-50 dark:bg-slate-500/5">
                     <div>
-                        <p className="text-lg font-semibold">{item.order_id}</p>
-                        <p className="text-slate-500 dark:text-slate-400 text-sm mt-1.5 sm:mt-2">
+                        <p className="text-sm font-semibold sm:text-lg">شماره سفارش : {item.order_id}</p>
+                        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-6 text-slate-500 dark:text-slate-400 sm:text-sm">
                             <span>{item.created_at}</span>
                             <span className="mx-2">·</span>
                             <Badge color={rejected ? "red" : "blue"} name={rejected ? "رد شده" : OnHoldOrderStatus[Number(item.status)]} />
@@ -98,12 +97,12 @@ const AccountOrder = () => {
 
                     {
                         (!rejected && item.status == 1 && item.expire_date_time * 1000 > Date.now()) ?
-                            <div className={"flex flex-col gap-y-2"}>
+                            <div className="flex w-full shrink-0 flex-col gap-y-2 sm:w-auto">
                                 {/* ادامه‌ی خرید در صفحه‌ی چک‌اوت اختصاصی سفارش معلق:
                                     انتخاب آدرس، روش ارسال، کد تخفیف، کیف پول و درگاه */}
-                                <Link href={`/checkout/on-hold/${item.id}`}>
-                                    <ButtonPrimary className={"w-full"}>تکمیل و پرداخت سفارش</ButtonPrimary>
-                                </Link>
+                                <ButtonPrimary href={`/checkout/on-hold/${item.id}`} className="w-full" sizeClass="px-5 py-3" fontSize="text-sm">
+                                    تکمیل و پرداخت سفارش
+                                </ButtonPrimary>
                                 <span className={"rounded-full bg-red-500 text-white p-2 text-xs text-center"}>
                                     <Counter2 initialSeconds={calculateDifference(item.expire_date_time)}/>
                                 </span>
@@ -112,11 +111,9 @@ const AccountOrder = () => {
 
                 </div>
                 <div
-                    className="border-t border-slate-200 dark:border-slate-700 p-2 sm:p-8 divide-y divide-y-slate-200 dark:divide-slate-700">
+                    className="border-t border-slate-200 dark:border-slate-700 p-4 sm:p-8 divide-y divide-y-slate-200 dark:divide-slate-700">
                     {
-                        item.order?.orderItems?.map((orderItem, index) => (<>
-                            {renderProductItem(orderItem, index)}
-                        </>))
+                        item.order?.orderItems?.map(renderProductItem)
                     }
                 </div>
             </div>
@@ -126,7 +123,7 @@ const AccountOrder = () => {
     return (
         <div className="space-y-10 sm:space-y-12  dark:text-white">
             {/* HEADING */}
-            <div className={"text-sm sm:text-base"}>
+            <div className="text-sm leading-7 sm:text-base">
                 <span>
                     سفارش معلق : سفارش هایی که در انتظار تایید یا رد توسط تجهیزلند هستند.
                 </span>
@@ -135,9 +132,7 @@ const AccountOrder = () => {
                     پس از تأیید، هر سفارش را به‌صورت جداگانه از طریق دکمهٔ «تکمیل و پرداخت سفارش» پرداخت کنید.
                 </span>
             </div>
-            {data?.data?.map((item) => (<>
-                {renderOrder(item)
-                }      </>))}
+            {data?.data?.map(renderOrder)}
 
             <div className="flex !mt-20 justify-center items-center">
                 <AdminPagination currentPage={data?.meta?.current_page ?? 1}

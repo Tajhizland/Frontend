@@ -1,210 +1,105 @@
-//@ts-nocheck
-import {
-  ArrowTopRightOnSquareIcon,
-  ArrowUturnLeftIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
-import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+"use client";
+
+import {ArrowUturnLeftIcon, ChevronLeftIcon, ChevronRightIcon, XMarkIcon} from "@heroicons/react/24/outline";
+import {AnimatePresence, motion, MotionConfig} from "framer-motion";
 import Image from "next/image";
-import { useState } from "react";
-import { useSwipeable } from "react-swipeable";
-import { variants } from "@/utils/animationVariants";
-import downloadPhoto from "../utils/downloadPhoto";
-import { range } from "../utils/range";
-import type { ListingGalleryImage } from "../utils/types";
-import Twitter from "./Icons/Twitter";
+import {useEffect, useRef} from "react";
+import {useSwipeable} from "react-swipeable";
+import {variants} from "@/utils/animationVariants";
+import type {ListingGalleryImage} from "../utils/types";
 
 interface SharedModalProps {
-  index: number;
-  images: ListingGalleryImage[];
-  currentPhoto?: ListingGalleryImage;
-  changePhotoId: (newVal: number) => void;
-  closeModal: () => void;
-  navigation: boolean;
-  direction?: number;
+    index: number;
+    images: ListingGalleryImage[];
+    currentPhoto?: ListingGalleryImage;
+    changePhotoId: (newVal: number) => void;
+    closeModal: () => void;
+    navigation: boolean;
+    direction?: number;
+    imageAlt?: string;
 }
 
 export default function SharedModal({
-  index,
-  images,
-  changePhotoId,
-  closeModal,
-  navigation,
-  currentPhoto,
-  direction,
+    index, images, changePhotoId, closeModal, navigation, currentPhoto, direction = 0,
+    imageAlt = "تصویر محصول",
 }: SharedModalProps) {
-  const [loaded, setLoaded] = useState(false);
+    const thumbnailsRef = useRef<HTMLDivElement>(null);
+    const currentImage = images[index] ?? currentPhoto;
 
-  let filteredImages = images?.filter((img: ListingGalleryImage) =>
-    range(index - 15, index + 15).includes(img.id)
-  );
+    // Navigate by array position: database image IDs are not sequential indexes.
+    useEffect(() => {
+        const strip = thumbnailsRef.current;
+        const selected = strip?.children[index] as HTMLElement | undefined;
+        if (!strip || !selected) return;
+        strip.scrollTo({
+            left: selected.offsetLeft - (strip.clientWidth - selected.offsetWidth) / 2,
+            behavior: "smooth",
+        });
+    }, [index, images.length]);
 
-  const handlers = useSwipeable({
-    onSwipedLeft: () => {
-      if (index < images?.length - 1) {
-        changePhotoId(index + 1);
-      }
-    },
-    onSwipedRight: () => {
-      if (index > 0) {
-        changePhotoId(index - 1);
-      }
-    },
-    trackMouse: true,
-  });
+    const handlers = useSwipeable({
+        onSwipedLeft: () => {
+            if (index < images.length - 1) changePhotoId(index + 1);
+        },
+        onSwipedRight: () => {
+            if (index > 0) changePhotoId(index - 1);
+        },
+        trackMouse: true,
+    });
 
-  let currentImage = images ? images[index] : currentPhoto;
+    const imageSrc = (image: ListingGalleryImage) => typeof image.url === "string"
+        ? `${process.env.NEXT_PUBLIC_IMAGE_BASE_URL}/product/${image.url}` : image.url;
 
-  return (
-    <MotionConfig
-      transition={{
-        x: { type: "spring", stiffness: 300, damping: 30 },
-        opacity: { duration: 0.2 },
-      }}
-    >
-      <div
-        dir="ltr"
-        className="relative z-50 flex aspect-3/2 w-full max-w-7xl items-center wide:h-full xl:taller-than-854:h-auto"
-        {...handlers}
-      >
-        <button
-          type="button"
-          aria-label={navigation ? "بستن تصویر" : "بازگشت به گالری"}
-          onClick={closeModal}
-          className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-60 flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white shadow-lg backdrop-blur-lg transition hover:bg-black/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:absolute sm:top-3 sm:right-auto sm:left-3"
-        >
-          {navigation ? <XMarkIcon className="h-6 w-6"/> : <ArrowUturnLeftIcon className="h-6 w-6"/>}
-        </button>
-        {/* Main image */}
-        <div className="w-full overflow-hidden">
-          <div className="relative flex aspect-1 items-center justify-center">
-            <AnimatePresence initial={false} custom={direction}>
-              <motion.div
-                key={index}
-                custom={direction}
-                variants={variants()}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="absolute"
-              >
-                <Image
-                  src={`${process.env.NEXT_PUBLIC_IMAGE_BASE_URL}/product/${currentImage?.url}`}
+    return (
+        <MotionConfig transition={{x: {type: "spring", stiffness: 300, damping: 30}, opacity: {duration: 0.2}}}>
+            <div dir="ltr" className="relative z-50 mx-auto flex h-[100dvh] w-full max-w-7xl flex-col pt-[max(4rem,env(safe-area-inset-top))]">
+                <button type="button" aria-label={navigation ? "بستن تصویر" : "بازگشت به گالری"}
+                        onClick={closeModal}
+                        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-60 flex h-11 w-11 items-center justify-center rounded-full bg-black/70 text-white shadow-lg backdrop-blur-lg transition hover:bg-black/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-3 sm:right-auto">
+                    {navigation ? <XMarkIcon className="h-6 w-6"/> : <ArrowUturnLeftIcon className="h-6 w-6"/>}
+                </button>
 
-                  width={navigation ? 1280 : 1920}
-                  height={navigation ? 853 : 1280}
-                  priority
-                  alt="Chisfis listing gallery"
-                  onLoadingComplete={() => setLoaded(true)}
-                  sizes="(max-width: 1025px) 100vw, 1280px"
-                  className="object-contain w-[900px] h-[900px]"
-                />
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
+                <div className="relative min-h-0 w-full flex-1 overflow-hidden" {...handlers}>
+                    <AnimatePresence initial={false} custom={direction}>
+                        {currentImage && (
+                            <motion.div key={index} custom={direction} variants={variants()}
+                                        initial="enter" animate="center" exit="exit" className="absolute inset-0">
+                                <Image src={imageSrc(currentImage)} alt={`${imageAlt} ${index + 1}`} fill priority
+                                       sizes="(max-width: 1280px) 100vw, 1280px" className="object-contain"/>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                    {navigation && index > 0 && (
+                        <button type="button" aria-label="تصویر قبلی" onClick={() => changePhotoId(index - 1)}
+                                className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/50 p-3 text-white backdrop-blur-lg hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-white">
+                            <ChevronLeftIcon className="h-6 w-6"/>
+                        </button>
+                    )}
+                    {navigation && index + 1 < images.length && (
+                        <button type="button" aria-label="تصویر بعدی" onClick={() => changePhotoId(index + 1)}
+                                className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/50 p-3 text-white backdrop-blur-lg hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-white">
+                            <ChevronRightIcon className="h-6 w-6"/>
+                        </button>
+                    )}
+                </div>
 
-        {/* Buttons + bottom nav bar */}
-        <div className="absolute inset-0 mx-auto flex max-w-7xl items-center justify-center">
-          {/* Buttons */}
-          {loaded && (
-            <div className="relative aspect-[1] lg:aspect-[2/1] max-h-full w-full">
-              {navigation && (
-                <>
-                  {index > 0 && (
-                    <button
-                      className="absolute left-3 top-[calc(50%-16px)] rounded-full bg-black/50 p-3 text-white/75 backdrop-blur-lg transition hover:bg-black/75 hover:text-white focus:outline-hidden"
-                      style={{ transform: "translate3d(0, 0, 0)" }}
-                      onClick={() => changePhotoId(index - 1)}
-                    >
-                      <ChevronLeftIcon className="h-6 w-6" />
-                    </button>
-                  )}
-                  {index + 1 < images.length && (
-                    <button
-                      className="absolute right-3 top-[calc(50%-16px)] rounded-full bg-black/50 p-3 text-white/75 backdrop-blur-lg transition hover:bg-black/75 hover:text-white focus:outline-hidden"
-                      style={{ transform: "translate3d(0, 0, 0)" }}
-                      onClick={() => changePhotoId(index + 1)}
-                    >
-                      <ChevronRightIcon className="h-6 w-6" />
-                    </button>
-                  )}
-                </>
-              )}
-              <div className="absolute top-0 right-0 flex items-center gap-2 p-3 text-white">
-                {navigation ? (
-                  <a
-                    href={"#"}
-                    className="hidden rounded-full bg-black/50 p-2 text-white/75 backdrop-blur-lg transition hover:bg-black/75 hover:text-white"
-                    target="_blank"
-                    title="Open fullsize version"
-                    rel="noreferrer"
-                  >
-                    <ArrowTopRightOnSquareIcon className="h-5 w-5" />
-                  </a>
-                ) : (
-                  <a
-                    href={`https://twitter.com/intent/tweet?text=Check%20out%20this%20pic%20from%20Chisfis%20!%0A%0A${location.href}`}
-                    className="hidden rounded-full bg-black/50 p-2 text-white/75 backdrop-blur-lg transition hover:bg-black/75 hover:text-white"
-                    target="_blank"
-                    title="Open fullsize version"
-                    rel="noreferrer"
-                  >
-                    <Twitter className="h-5 w-5" />
-                  </a>
+                {navigation && images.length > 0 && (
+                    <div className="shrink-0 bg-black/80 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                        <div ref={thumbnailsRef} aria-label="تصاویر گالری"
+                             className="relative flex w-full gap-2 overflow-x-auto overscroll-x-contain p-1">
+                            {images.map((image, photoIndex) => (
+                                <button key={`${image.id}-${photoIndex}`} type="button"
+                                        aria-label={`نمایش تصویر ${photoIndex + 1}`} aria-pressed={photoIndex === index}
+                                        onClick={() => changePhotoId(photoIndex)}
+                                        className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-20 sm:w-20 ${photoIndex === index ? "border-amber-400" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                                    <Image src={imageSrc(image)} alt={`${imageAlt} ${photoIndex + 1}`} fill sizes="80px"
+                                           className="object-contain"/>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
                 )}
-              </div>
-
             </div>
-          )}
-          {/* Bottom Nav bar */}
-          {navigation && (
-            <div className="fixed inset-x-0 bottom-0 z-40 overflow-hidden bg-linear-to-b from-black/0 to-black/60">
-              <motion.div
-                initial={false}
-                className="mx-auto mt-6 mb-6 flex aspect-3/2 h-14"
-              >
-                <AnimatePresence initial={false}>
-                  {filteredImages.map(({ id, url }) => (
-                    <motion.button
-                      initial={{
-                        width: "0%",
-                        x: `${Math.max((index - 1) * -100, 15 * -100)}%`,
-                      }}
-                      animate={{
-                        scale: id === index ? 1.25 : 1,
-                        width: "100%",
-                        x: `${Math.max(index * -100, 15 * -100)}%`,
-                      }}
-                      exit={{ width: "0%" }}
-                      onClick={() => changePhotoId(id)}
-                      key={id}
-                      className={`${id === index
-                          ? "z-20 rounded-md shadow-sm shadow-black/50"
-                          : "z-10"
-                        } ${id === 0 ? "rounded-l-md" : ""} ${id === images.length - 1 ? "rounded-r-md" : ""
-                        } relative inline-block w-full shrink-0 transform-gpu overflow-hidden focus:outline-hidden`}
-                    >
-                      <Image
-                        alt="small photos on the bottom"
-                        width={180}
-                        height={120}
-                        className={`${id === index
-                            ? "brightness-110 hover:brightness-110"
-                            : "brightness-50 contrast-125 hover:brightness-75"
-                          } h-full transform object-cover transition`}
-                        src={`${process.env.NEXT_PUBLIC_IMAGE_BASE_URL}/product/${url}`}
-                      />
-                    </motion.button>
-                  ))}
-                </AnimatePresence>
-              </motion.div>
-            </div>
-          )}
-        </div>
-      </div>
-    </MotionConfig>
-  );
+        </MotionConfig>
+    );
 }

@@ -284,6 +284,7 @@ export default function ProductGallery({productImages: allImages, productName}: 
                         onClick={() => setPhotoIndex(null)}
                     />
                     <SharedModal
+                        imageAlt={productName}
                         index={photoIndex}
                         direction={direction}
                         images={galleryImages}
