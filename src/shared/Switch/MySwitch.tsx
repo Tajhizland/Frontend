@@ -6,6 +6,7 @@ import Label from "@/shared/Label/Label";
 export interface MySwitchProps {
   enabled?: boolean;
   label?: string;
+  ariaLabel?: string;
   desc?: string;
   className?: string;
   disabled?: boolean;
@@ -15,6 +16,7 @@ export interface MySwitchProps {
 const MySwitch: FC<MySwitchProps> = ({
   enabled = false,
   label = "Put on sale",
+  ariaLabel,
   desc = "You’ll receive bids on this item",
   className = "",
   disabled = false,
@@ -37,6 +39,7 @@ const MySwitch: FC<MySwitchProps> = ({
         </p>
       </div>
       <Switch
+        aria-label={ariaLabel}
         checked={enabledState}
         disabled={disabled}
         onChange={(e: boolean) => {

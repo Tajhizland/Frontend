@@ -85,6 +85,7 @@ export interface ProductBase {
 export interface ProductResponse extends ProductBase, Identified, Timestamps {
     digipay_extra_price: number;
     snappay_extra_price?: number;
+    torobpay_extra_price?: number;
     view: number;
     brand_name: string;
     brand: BrandResponse;
@@ -173,3 +174,6 @@ export interface ProductGroupChangeDigipayPercentDto {
 }
 
 export type ProductGroupChangeSnappayPercentDto = ProductGroupChangeDigipayPercentDto;
+
+export interface ProductGroupChangeTorobpayDto { torobpay: number; ids: number[]; }
+export type ProductGroupChangeTorobpayPercentDto = ProductGroupChangeDigipayPercentDto;

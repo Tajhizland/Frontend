@@ -106,7 +106,7 @@ export default function Page() {
                             </div>
                             <div className="flex justify-between">
                                 <span>تاریخ ثبت:</span>
-                                <span>{toJalali(data?.order_date)}</span>
+                                <span>{toJalali(data?.created_at)}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span>تاریخ ارسال:</span>

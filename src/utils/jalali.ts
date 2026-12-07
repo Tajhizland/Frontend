@@ -9,6 +9,20 @@ import moment from "jalali-moment";
 const JALALI_LIKE = /^\s*1[34]\d{2}[/-]\d{1,2}[/-]\d{1,2}/;
 const TIME_PART = /(\d{1,2}:\d{2})(:\d{2})?\s*$/;
 const GREGORIAN_FORMATS = ["YYYY-MM-DD HH:mm:ss", "YYYY-MM-DD HH:mm", "YYYY-MM-DD"];
+const tehranFormatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tehran", calendar: "gregory", numberingSystem: "latn",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
+
+/** Convert an instant to Tehran wall-clock parts before converting its calendar. */
+const instantToJalali = (date: Date, withTime: boolean, original: string): string => {
+    if (!Number.isFinite(date.getTime())) return original;
+    const parts = Object.fromEntries(tehranFormatter.formatToParts(date).map(part => [part.type, part.value]));
+    const wallClock = `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+    return moment(wallClock, "YYYY-MM-DD HH:mm:ss", true).locale("fa")
+        .format(withTime ? "YYYY/MM/DD HH:mm" : "YYYY/MM/DD");
+};
 
 const toEnglishDigits = (value: string) => value.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
 
@@ -29,15 +43,25 @@ const normalizeJalaliString = (value: string, withTime: boolean) => {
  */
 export const toJalali = (value: unknown, withTime = true): string => {
     if (value == null || value === "") return "";
-    if (value instanceof Date) return moment(value).locale("fa").format(withTime ? "YYYY/MM/DD HH:mm" : "YYYY/MM/DD");
+    if (value instanceof Date) return instantToJalali(value, withTime, String(value));
+    if (typeof value === "number") {
+        return instantToJalali(new Date(value < 1e12 ? value * 1000 : value), withTime, String(value));
+    }
 
     const raw = toEnglishDigits(String(value)).trim();
     if (!raw || raw === "0000-00-00" || raw.startsWith("0000-00-00")) return "";
 
     if (JALALI_LIKE.test(raw)) return normalizeJalaliString(raw, withTime);
 
-    const parsed = GREGORIAN_FORMATS.map((format) => moment(raw, format, true)).find((m) => m?.isValid?.());
-    const fallback = parsed ?? moment(new Date(raw));
+    if (/[T\s]\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+        return instantToJalali(new Date(raw), withTime, raw);
+    }
+
+    // API values without an offset already represent Tehran wall-clock time.
+    const wallClock = raw.replace("T", " ").replace(/(\d{2}:\d{2}:\d{2})\.\d+$/, "$1");
+    const parsed = GREGORIAN_FORMATS.map((format) => moment(wallClock, format, true)).find((m) => m?.isValid?.());
+    if (!parsed) return raw;
+    const fallback = parsed;
     if (!fallback?.isValid?.()) return String(value);
 
     const hasTime = /\d{1,2}:\d{2}/.test(raw);

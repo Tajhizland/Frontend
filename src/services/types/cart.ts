@@ -6,9 +6,11 @@ export type CartResponse = {
         name: string,
         allow_digipay?: number,
         allow_snappay?: number,
+        allow_torobpay?: number,
         url: string,
         digipay_extra_price: number,
         snappay_extra_price?: number,
+        torobpay_extra_price?: number,
         image: string,
     };
     color: {

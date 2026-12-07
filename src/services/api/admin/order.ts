@@ -40,7 +40,7 @@ export const deleteItem = async <T extends ServerResponse<unknown>>
         .then((res) => res?.data)
 };
 export const gatewayCalc = async <T extends ServerResponse<{ value: number }>>
-(gateway: "digipay" | "snappay" | "zibal", dto: OrderDigipayCalcDto) => {
+(gateway: "digipay" | "snappay" | "torobpay" | "zibal", dto: OrderDigipayCalcDto) => {
     return axios.post<T, SuccessResponseType<T>>(`admin/order/${gateway}-calc`, dto)
         .then((res) => res?.data?.result?.data);
 };

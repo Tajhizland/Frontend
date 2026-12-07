@@ -9,7 +9,7 @@ import {useMutation} from "@tanstack/react-query";
 import {gatewayCalc} from "@/services/api/admin/order";
 import Prices from "@/components/Price/Prices";
 
-export default function GatewayReport({gateway, title}: {gateway: "digipay" | "snappay" | "zibal"; title: string}) {
+export default function GatewayReport({gateway, title}: {gateway: "digipay" | "snappay" | "torobpay" | "zibal"; title: string}) {
 
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");

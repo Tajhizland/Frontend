@@ -1,4 +1,6 @@
 "use client";
+import TorobPayOption from "@/components/Checkout/TorobPayOption";
+import {torobpayEligible} from "@/services/api/shop/payment";
 
 
 import React, {useEffect, useMemo, useState} from "react";
@@ -102,7 +104,7 @@ const CheckoutPage = () => {
     }, [useWallet]);
     useEffect(() => {
         // با انتخاب پرداخت قسطی/اعتباری (دیجی‌پی یا اسنپ‌پی) پرداخت با کیف پول غیرفعال می‌شود
-        if (gateway == 3 || gateway == 4) {
+        if (gateway == 3 || gateway == 4 || gateway == 5) {
             setUseWallet(false)
         }
 
@@ -123,9 +125,14 @@ const CheckoutPage = () => {
         () => cart.length > 0 && cart.every((item) => item.product?.allow_snappay != 0),
         [cart]
     );
+    const allowTorobpay = useMemo(
+        () => cart.length > 0 && cart.every((item) => item.product?.allow_torobpay == 1),
+        [cart]
+    );
 
     const paymentMutation = useApiMutation(
         () => {
+            if (gateway === 5 && !torobpayReady) return Promise.reject(new Error("درگاه ترب‌پی برای این سفارش در دسترس نیست یا در حال بررسی است."));
             if (!shippingReady) return Promise.reject(new Error("لطفاً منتظر دریافت روش‌های ارسال بمانید."));
             return paymentRequest(useWallet, shippingMethod, shippingPrice, code, gateway);
         },
@@ -225,7 +232,7 @@ const CheckoutPage = () => {
             guarantyPrice = GuarantyPrice(item.color.price) ?? 0;
         }
         // در پرداخت قسطی با دیجی‌پی یا اسنپ‌پی، تخفیف محصول اعمال نمی‌شود
-        const hasDiscount = gateway != 3 && gateway != 4
+        const hasDiscount = gateway != 3 && gateway != 4 && gateway != 5
             && !!item.color.discountedPrice
             && item.color.discountedPrice > 0
             && item.color.discountedPrice < item.color.price;
@@ -321,7 +328,7 @@ const CheckoutPage = () => {
     }
     const renderDiscount = () => {
         // با انتخاب اسنپ پی / دیجی پی تخفیف اعمال نمی‌شود
-        if (gateway == 3 || gateway == 4)
+        if (gateway == 3 || gateway == 4 || gateway == 5)
             return 0;
         let sumDiscount: number = 0;
         cart.map((item) => {
@@ -347,7 +354,7 @@ const CheckoutPage = () => {
             discountAmount = (coupon.percent / 100) * couponBase;
         }
 
-        return gateway == 4 ? Math.min(couponBase, Math.round(discountAmount)) : discountAmount;
+        return (gateway == 4 || gateway == 5) ? Math.min(couponBase, Math.round(discountAmount)) : discountAmount;
     }
     const renderAllow = () => {
         let allow: boolean = true;
@@ -381,7 +388,7 @@ const CheckoutPage = () => {
         cart.map((item) => {
             if (item.guaranty && item.guaranty.free == 0) {
                 const price = GuarantyPrice(item.color.price) ?? 0;
-                sumPrice += (gateway == 4 ? Math.round(price) : price) * item.count;
+                sumPrice += ((gateway == 4 || gateway == 5) ? Math.round(price) : price) * item.count;
             }
         })
         return sumPrice;
@@ -413,7 +420,12 @@ const CheckoutPage = () => {
         const guarantyPrice = item.guaranty?.id && !item.guaranty.free ? Math.round(GuarantyPrice(item.color.price) ?? 0) : 0;
         return sum + Math.round((price + guarantyPrice) * (item.product.snappay_extra_price || 0) / 100) * item.count;
     }, 0), [cart]);
-    const couponBase = sumDiscountedPrice + (gateway == 4 ? sumSnappayExtraPrice : 0);
+    const sumTorobpayExtraPrice = useMemo(() => cart.reduce((sum, item) => {
+        const price = item.color.price;
+        const guarantyPrice = item.guaranty?.id && !item.guaranty.free ? Math.round(GuarantyPrice(item.color.price) ?? 0) : 0;
+        return sum + Math.round((price + guarantyPrice) * (item.product.torobpay_extra_price || 0) / 100) * item.count;
+    }, 0), [cart]);
+    const couponBase = sumDiscountedPrice + (gateway == 4 ? sumSnappayExtraPrice : gateway == 5 ? sumTorobpayExtraPrice : 0);
     const couponDiscount = useMemo(() => renderCouponDiscount(), [coupon, couponBase, gateway]);
     const maxDeliveryDelay = useMemo(() => renderMaxDeliveryDelay(), [cart]);
     const sumExtraPrice = useMemo(() => renderExtraPrice(), [cart, shippingPrice]);
@@ -443,6 +455,27 @@ const CheckoutPage = () => {
         staleTime: 5000,
         enabled: authorized === true && isSuccess && allowSnappay && snappayAmount > 0,
     });
+
+    const torobpayBase = cart.reduce((sum, item) => {
+        const price = item.color.price;
+        const guarantyPrice = item.guaranty?.id && !item.guaranty.free ? Math.round(GuarantyPrice(item.color.price) ?? 0) : 0;
+        return sum + (price + guarantyPrice) * item.count;
+    }, 0) + sumTorobpayExtraPrice + shippingPrice;
+    const torobpayCouponDiscount = coupon?.price ? coupon.price : torobpayBase * (coupon?.percent || 0) / 100;
+    const torobpayAmount = Math.max(0, torobpayBase - Math.round(torobpayCouponDiscount));
+
+    // بررسی مجاز بودن پرداخت با ترب‌پی بر اساس مبلغ نهایی قابل پرداخت.
+    // هر بار که مبلغ نهایی تغییر کند (تغییر روش ارسال یا اعمال کد تخفیف) به‌صورت خودکار دوباره فراخوانی می‌شود.
+    const {data: torobpay, isFetching: torobpayFetching} = useQuery({
+        queryKey: ['torobpay-eligible', torobpayAmount],
+        queryFn: () => torobpayEligible({amount: torobpayAmount}),
+        staleTime: 0,
+        refetchOnMount: "always",
+        retry: false,
+        enabled: authorized === true && isSuccess && allowTorobpay && torobpayAmount > 0 && torobpayAmount <= 100000000,
+    });
+
+    const torobpayReady = allowTorobpay && torobpayAmount <= 100000000 && torobpay?.eligible === true && !torobpayFetching;
 
     // تا زمان مشخص شدن احراز هویت یا برای کاربر مهمان (که در حال ریدایرکت است) بدنه رندر نمی‌شود
     if (authorized !== true) {
@@ -634,10 +667,10 @@ const CheckoutPage = () => {
                                         {sumGuarantyPrice.toLocaleString()} تومان
                                     </span>
                             </div>
-                            {(gateway == 3 || gateway == 4) && <div className="flex justify-between py-4">
+                            {(gateway == 3 || gateway == 4 || gateway == 5) && <div className="flex justify-between py-4">
                                 <span> هزینه پرداخت قسطی    </span>
                                 <span className="font-semibold text-slate-900 dark:text-slate-200">
-                                        {(gateway == 4 ? sumSnappayExtraPrice : sumExtraPrice).toLocaleString()} تومان
+                                        {(gateway == 4 ? sumSnappayExtraPrice : gateway == 5 ? sumTorobpayExtraPrice : sumExtraPrice).toLocaleString()} تومان
                                     </span>
                             </div>}
                             {gateway == 3 ? <div
@@ -699,7 +732,7 @@ const CheckoutPage = () => {
                                           label=" "
                                           desc=" "
                                           enabled={!useWallet}
-                                          disabled={gateway == 3 || gateway == 4}
+                                          disabled={gateway == 3 || gateway == 4 || gateway == 5}
                                           onChange={() => {
                                               setUseWallet(!useWallet)
                                           }}
@@ -769,7 +802,7 @@ const CheckoutPage = () => {
                                       <MySwitch
                                           label=" "
                                           desc=" "
-                                          enabled={gateway == 1 || gateway == 4}
+                                          enabled={gateway != 3}
                                           onChange={() => {
                                               setGateway(gateway != 3 ? 3 : 1)
                                           }}
@@ -801,7 +834,7 @@ const CheckoutPage = () => {
                                       <MySwitch
                                           label=" "
                                           desc=" "
-                                          enabled={gateway == 1 || gateway == 3}
+                                          enabled={gateway != 4}
                                           onChange={() => {
                                               setGateway(gateway != 4 ? 4 : 1)
                                           }}
@@ -809,9 +842,13 @@ const CheckoutPage = () => {
                                 </span>
                             </div>
                         )}
+                        <TorobPayOption offer={allowTorobpay ? torobpay : undefined} selected={gateway === 5}
+                            onChange={() => { setGateway(gateway === 5 ? 1 : 5); setUseWallet(false); }}/>
+                        {gateway === 5 && !torobpayReady && <p className="mt-3 text-sm text-red-500">درگاه ترب‌پی در حال بررسی است یا برای این سفارش در دسترس نیست.</p>}
+
                         <ButtonPrimary className="mt-8 w-full" onClick={() => paymentMutation.mutate()}
                                        loading={paymentMutation.isPending}
-                                       disabled={!shippingReady || !allow || !acceptRule || sumDiscountedPrice <= 0 ||
+                                       disabled={(gateway === 5 && !torobpayReady) || !shippingReady || !allow || !acceptRule || sumDiscountedPrice <= 0 ||
                                            exceedsGatewayLimit
                                        }>پرداخت</ButtonPrimary>
 

@@ -4,6 +4,8 @@ import Panel from "@/shared/Panel/Panel";
 import {
     groupChangeDigipayPercent,
     groupChangeSnappayPercent,
+    groupChangeTorobpayPercent,
+    groupChangeTorobpay,
     groupChangeDigipay,
     groupChangeSnappay,
     groupChangePrice,
@@ -34,6 +36,7 @@ export default function Page() {
     const [status, setStatus] = useState<number>(1);
     const [percent, setPercent] = useState<number>(0);
     const [digipay, setDigipay] = useState<number>(1);
+    const [torobpay, setTorobpay] = useState<number>(1);
     const [snappay, setSnappay] = useState<number>(1);
     const [response, setResponse] = useState<ProductResponse[]>([]);
     const [selectedProducts, setSelectedProducts] = useState<Record<number, boolean>>({});
@@ -107,6 +110,22 @@ export default function Page() {
             await searchMutation.mutateAsync({preserveSelection: true});
             toast.success(res.message as string);
         },
+    })
+    const actionTorobpayMutation = useMutation({
+        mutationKey: [`product-group-torobpay`],
+        mutationFn: async () => {
+            const ids = Object.keys(selectedProducts)
+                .filter((id) => selectedProducts[Number(id)])
+                .map((id) => Number(id));
+            return groupChangeTorobpay({
+                ids: ids,
+                torobpay: Number(torobpay)
+            });
+        },
+        onSuccess: async (res) => {
+            await searchMutation.mutateAsync({preserveSelection: true});
+            toast.success(res.message as string);
+        },
     });
     const actionStockMutation = useMutation({
         mutationKey: [`product-group-stock`],
@@ -148,6 +167,22 @@ export default function Page() {
                 .filter((id) => selectedProducts[Number(id)])
                 .map((id) => Number(id));
             return groupChangeSnappayPercent({
+                ids: ids,
+                percent: Number(percent)
+            });
+        },
+        onSuccess: async (res) => {
+            await searchMutation.mutateAsync({preserveSelection: true});
+            toast.success(res.message as string);
+        },
+    })
+    const actionTorobpayExtraPriceMutation = useMutation({
+        mutationKey: [`product-group-torobpay-extra-price`],
+        mutationFn: async () => {
+            const ids = Object.keys(selectedProducts)
+                .filter((id) => selectedProducts[Number(id)])
+                .map((id) => Number(id));
+            return groupChangeTorobpayPercent({
                 ids: ids,
                 percent: Number(percent)
             });
@@ -276,8 +311,10 @@ export default function Page() {
                             <option value={"status"}>ویرایش وضعیت</option>
                             <option value={"digipay"}>ویرایش دیجی پی</option>
                             <option value={"snappay"}>ویرایش اسنپ پی</option>
+                            <option value="torobpay">ویرایش ترب‌پی</option>
                             <option value={"digipay-percent"}>درصد هزینه دیجی پی</option>
                             <option value={"snappay-percent"}>درصد هزینه اسنپ پی</option>
+                            <option value="torobpay-percent">درصد هزینه ترب‌پی</option>
 
                         </Select>
                     </div>
@@ -338,20 +375,20 @@ export default function Page() {
                         </ButtonPrimary>
                     </div>
                 }{
-                    action == "snappay"
+                    ["snappay", "torobpay"].includes(action)
                     &&
                     <div className={"flex flex-col gap-2"}>
                         <Label>
-                           پرداخت اسنپ پی
+                           {action === "torobpay" ? "پرداخت ترب‌پی" : "پرداخت اسنپ پی"}
                         </Label>
                         <Select onChange={(e) => {
-                            setSnappay(Number(e.target.value))
+                            (action === "torobpay" ? setTorobpay : setSnappay)(Number(e.target.value))
                         }}>
-                            <option value={1} selected={snappay == 1}>فعال</option>
-                            <option value={0} selected={snappay == 0}>غیر فعال</option>
+                            <option value={1} selected={(action === "torobpay" ? torobpay : snappay) == 1}>فعال</option>
+                            <option value={0} selected={(action === "torobpay" ? torobpay : snappay) == 0}>غیر فعال</option>
                         </Select>
 
-                        <ButtonPrimary loading={actionSnappayMutation.isPending} onClick={actionSnappayMutation.mutateAsync}>
+                        <ButtonPrimary loading={actionSnappayMutation.isPending || actionTorobpayMutation.isPending} onClick={() => action === "torobpay" ? actionTorobpayMutation.mutateAsync() : actionSnappayMutation.mutateAsync()}>
                             اعمال
                         </ButtonPrimary>
                     </div>
@@ -376,11 +413,11 @@ export default function Page() {
                     </div>
                 }
                 {
-                    action == "snappay-percent"
+                    ["snappay-percent", "torobpay-percent"].includes(action)
                     &&
                     <div className={"flex flex-col gap-2"}>
                         <Label>
-                            درصد هزینه اسنپ پی
+                            {action === "torobpay-percent" ? "درصد هزینه ترب‌پی" : "درصد هزینه اسنپ پی"}
                         </Label>
                         <Input
                             type="number"
@@ -392,8 +429,8 @@ export default function Page() {
                                 setPercent(Number(e.target.value))
                             }}
                         />
-                        <ButtonPrimary loading={actionSnappayExtraPriceMutation.isPending}
-                                       onClick={actionSnappayExtraPriceMutation.mutateAsync}>
+                        <ButtonPrimary loading={actionSnappayExtraPriceMutation.isPending || actionTorobpayExtraPriceMutation.isPending}
+                                       onClick={() => action === "torobpay-percent" ? actionTorobpayExtraPriceMutation.mutateAsync() : actionSnappayExtraPriceMutation.mutateAsync()}>
                             اعمال
                         </ButtonPrimary>
                     </div>

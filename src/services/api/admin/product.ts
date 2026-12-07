@@ -1,3 +1,4 @@
+import {ProductGroupChangeTorobpayDto, ProductGroupChangeTorobpayPercentDto} from "@/services/types/product";
 import {ProductGroupChangeSnappayPercentDto} from "@/services/types/product";
 import axios, {ServerResponse, SuccessResponseType} from "@/services/axios";
 import {ProductResponse} from "@/services/types/product";
@@ -91,5 +92,17 @@ export const groupChangeDigipayPercent = async <T extends ServerResponse<unknown
 export const groupChangeSnappayPercent = async <T extends ServerResponse<unknown>>
 (dto: ProductGroupChangeSnappayPercentDto) => {
     return axios.patch<T, SuccessResponseType<T>>("admin/product/group-change-snappay-percent", dto)
+        .then((res) => res?.data)
+};
+
+export const groupChangeTorobpay = async <T extends ServerResponse<unknown>>
+(dto: ProductGroupChangeTorobpayDto) => {
+    return axios.patch<T, SuccessResponseType<T>>("admin/product/group-change-torobpay", dto)
+        .then((res) => res?.data)
+};
+
+export const groupChangeTorobpayPercent = async <T extends ServerResponse<unknown>>
+(dto: ProductGroupChangeTorobpayPercentDto) => {
+    return axios.patch<T, SuccessResponseType<T>>("admin/product/group-change-torobpay-percent", dto)
         .then((res) => res?.data)
 };

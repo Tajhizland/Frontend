@@ -34,3 +34,9 @@ export const snappayEligible = async <T extends ServerResponse<SnappayEligibleRe
     return axios.post<T, SuccessResponseType<T>>("payment/snappay/eligible", dto)
         .then((res) => res?.data?.result?.data?.response)
 };
+
+export type TorobpayOffer = {eligible: boolean; title_message?: string; description?: string};
+export const torobpayEligible = async <T extends ServerResponse<TorobpayOffer>>(dto: PaymentSnappayEligibleDto) => {
+    return axios.post<T, SuccessResponseType<T>>("payment/torobpay/eligible", dto)
+        .then(res => res.data.result?.data);
+};
