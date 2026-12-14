@@ -84,7 +84,21 @@ const ShippingAddress: FC<Props> = ({
         const active = item.active == 1;
         return (
             <div
-                onClick={() => changeActive(item.id)}
+                onClick={() => {
+                    if (!active && !changeActiveAddressLoading) changeActive(item.id);
+                }}
+                role="radio"
+                aria-checked={active}
+                aria-label={`ارسال به ${item.title || item.address}`}
+                aria-disabled={changeActiveAddressLoading}
+                tabIndex={0}
+                onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === " " || event.key === "Enter") {
+                        event.preventDefault();
+                        if (!active && !changeActiveAddressLoading) changeActive(item.id);
+                    }
+                }}
                 className={`relative rounded-2xl border p-5 cursor-pointer transition-colors text-sm text-slate-600 dark:text-slate-300 ${
                     active
                         ? "border-teal-500 ring-1 ring-teal-500/30"
@@ -181,7 +195,7 @@ const ShippingAddress: FC<Props> = ({
                 renderContent={() => (
                     <div className="dark:text-white">
                         <h3 className="font-medium mb-5">آدرس‌های من</h3>
-                        <div className="space-y-4">
+                        <div className="space-y-4" role="radiogroup" aria-label="آدرس ارسال">
                             {address && address.map((item, index) => (
                                 <Fragment key={index}>
                                     {renderItem(item, index)}

@@ -83,6 +83,9 @@ export interface ProductBase {
 }
 
 export interface ProductResponse extends ProductBase, Identified, Timestamps {
+    allow_digipay?: number;
+    allow_snappay?: number;
+    allow_torobpay?: number;
     digipay_extra_price: number;
     snappay_extra_price?: number;
     torobpay_extra_price?: number;

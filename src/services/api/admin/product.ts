@@ -6,6 +6,7 @@ import {tableFetcher} from "@/shared/Table/fetcher";
 import {ProductGroupChangeDigipayDto, ProductGroupChangeDigipayPercentDto, ProductGroupChangePriceDto, ProductGroupChangeSnappayDto, ProductGroupChangeStatusDto, ProductGroupChangeStockDto, ProductSearchDto, ProductSearchProductListDto, ProductSetVideoDto, ProductStoreDto, ProductUpdateDto} from "@/services/types/product";
 
 export const productTable = tableFetcher<ProductResponse>("admin/product/dataTable");
+export const productInstallmentTable = tableFetcher<ProductResponse>("admin/product/installment-dataTable");
 export const productDiscountedTable = tableFetcher<ProductResponse>("admin/product/has-discount-dataTable");
 export const productLimitedTable = tableFetcher<ProductResponse>("admin/product/has-limit-dataTable");
 export const productStockTable = tableFetcher<ProductResponse>("admin/product/stock/dataTable");

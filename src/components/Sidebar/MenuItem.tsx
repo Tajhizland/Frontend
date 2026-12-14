@@ -114,6 +114,11 @@ export const MENU_ITEM: MENU_ITEM_INTERFACE[] = [
 
             },
             {
+                title: "محصولات قسطی",
+                url: "/product/installment",
+                icon: <ChartBarSquareIcon className="h-6 w-6 text-gray-500"/>,
+            },
+            {
                 title: "مدیریت محصولات تخفیفی",
                 url: "/product/discounted",
                 icon: <ChartBarSquareIcon className="h-6 w-6 text-gray-500"/>,
