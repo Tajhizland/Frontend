@@ -29,6 +29,7 @@ type Props<T> = {
 
 const resolveEditorType = <T,>(column: TableColumn<T>, value: any): EditorType => {
     if (column.editorType) return column.editorType;
+    if (column.filter === "multiselect") return "select";
     if (column.filter === "select" || column.filter === "date") return column.filter;
     return typeof value === "number" ? "number" : "text";
 };

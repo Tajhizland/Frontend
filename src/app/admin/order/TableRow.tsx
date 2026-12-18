@@ -21,7 +21,7 @@ export const columns = defineColumns<OrderResponse>([
         key: 'status',
         header: 'وضعیت',
         editable: true,
-        filter: 'select',
+        filter: 'multiselect',
         options: OrderStatus.map((status, index) => ({
             label: status,
             value: index
@@ -35,7 +35,7 @@ export const columns = defineColumns<OrderResponse>([
         key: 'delivery_method',
         header: 'روش ارسال',
         editable: true,
-        filter: 'select',
+        filter: 'multiselect',
         options: OrderDelivery.map((name, index) => ({
             label: name,
             value: (index + 1)
@@ -47,7 +47,7 @@ export const columns = defineColumns<OrderResponse>([
         key: 'payment_method',
         header: 'روش پرداخت',
         editable: true,
-        filter: 'select',
+        filter: 'multiselect',
         options: OrderGateway.map((name, index) => ({
             label: name,
             value: (index + 1)

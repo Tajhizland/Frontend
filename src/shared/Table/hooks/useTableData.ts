@@ -125,7 +125,7 @@ export const useTableData = <T,>({ fetchFn, baseKey, initialFilters, defaultSort
         setFilterEpoch((epoch) => epoch + 1);
     };
 
-    const hasActiveFilters = Object.values(filters).some((value) => value !== "" && value != null);
+    const hasActiveFilters = Object.values(filters).some((value) => value !== "" && value != null && (!Array.isArray(value) || value.length > 0));
 
     const meta: Partial<TableMeta> = data?.meta ?? {};
     const totalPages = meta.total && meta.per_page ? Math.ceil(meta.total / meta.per_page) : 0;

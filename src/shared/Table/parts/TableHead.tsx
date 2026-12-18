@@ -1,6 +1,7 @@
 "use client";
 
 import { LuArrowDown, LuArrowUp, LuChevronsUpDown } from "react-icons/lu";
+import Select from "react-select";
 import CustomSelect from "@/shared/CustomSelect/CustomSelect";
 import Input from "@/shared/Input/Input";
 import PersianDatePicker from "@/shared/DatePicker/PersianDatePicker";
@@ -79,6 +80,26 @@ function TableHead<T>({ columns, hasOpsColumn, sort, onSort, filters, onFilter, 
                                         options={col.options || []}
                                         onChange={(e) => onFilter(key, e.target.value)}
                                         value={filters[key] ?? ""}
+                                    />
+                                ) : filterType === "multiselect" ? (
+                                    <Select
+                                        isMulti
+                                        isRtl
+                                        instanceId={`table-filter-${key}`}
+                                        aria-label={`فیلتر ${col.header}`}
+                                        placeholder="همه"
+                                        noOptionsMessage={() => "گزینه‌ای وجود ندارد"}
+                                        closeMenuOnSelect={false}
+                                        menuPortalTarget={typeof document === "undefined" ? undefined : document.body}
+                                        menuPosition="fixed"
+                                        options={col.options || []}
+                                        value={(col.options || []).filter(option =>
+                                            (Array.isArray(filters[key]) ? filters[key] : String(filters[key] ?? "").split(","))
+                                                .map(String).includes(String(option.value))
+                                        )}
+                                        onChange={options => onFilter(key, options.map(option => option.value))}
+                                        className="min-w-[180px] text-sm font-normal"
+                                        styles={{menuPortal: base => ({...base, zIndex: 50})}}
                                     />
                                 ) : filterType === "date" ? (
                                     <PersianDatePicker

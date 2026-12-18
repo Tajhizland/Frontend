@@ -3,7 +3,7 @@ import { UrlObject } from "url";
 
 export type SelectOption = { label: string; value: string | number };
 
-export type FilterType = "text" | "select" | "date";
+export type FilterType = "text" | "select" | "multiselect" | "date";
 
 export type EditorType = "text" | "number" | "select" | "date";
 

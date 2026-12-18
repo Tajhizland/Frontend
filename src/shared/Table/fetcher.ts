@@ -6,7 +6,7 @@ export const buildTableQuery = ({ page, sort, filters }: TableParams): string =>
     qp.append("page", String(page));
     if (sort) qp.append("sort", sort);
     Object.entries(filters || {}).forEach(([key, value]) => {
-        if (value !== "" && value != null) {
+        if (value !== "" && value != null && (!Array.isArray(value) || value.length > 0)) {
             qp.append(`filter[${key}]`, value instanceof Date ? value.toISOString() : String(value));
         }
     });
