@@ -4,6 +4,8 @@ import {useState} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {LuCreditCard, LuImage, LuPencil} from "react-icons/lu";
+import {BsCoin} from "react-icons/bs";
+import ColorPriceModal from "@/components/Product/ColorPriceModal";
 import Breadcrump from "@/components/Breadcrumb/Breadcrump";
 import Panel from "@/shared/Panel/Panel";
 import PageTitle from "@/shared/PageTitle/PageTitle";
@@ -46,13 +48,17 @@ const columns = defineColumns<ProductResponse>([
     })),
 ]);
 
-const actions = defineActions<ProductResponse>([
-    {label: <><LuPencil className="h-3.5 w-3.5"/>ویرایش</>, title: "ویرایش اطلاعات محصول", href: row => `/admin/product/edit/${row.id}`},
-]);
-
 export default function Page() {
+    const [priceProductId, setPriceProductId] = useState<number>();
+    const actions = defineActions<ProductResponse>([
+        {label: <><LuPencil className="h-3.5 w-3.5"/>ویرایش</>, title: "ویرایش اطلاعات محصول", href: row => `/admin/product/edit/${row.id}`},
+        {label: <><BsCoin className="h-3.5 w-3.5"/>ویرایش قیمت</>, title: "ویرایش سریع قیمت رنگ‌ها", onClick: row => setPriceProductId(row.id)},
+    ]);
+
     return (
         <>
+            <ColorPriceModal open={priceProductId !== undefined} productId={priceProductId}
+                             onClose={() => setPriceProductId(undefined)}/>
             <Breadcrump breadcrumb={[{title: "محصولات", href: "product"}, {title: "محصولات قسطی", href: "product/installment"}]}/>
             <Panel>
                 <PageTitle>محصولات قسطی</PageTitle>

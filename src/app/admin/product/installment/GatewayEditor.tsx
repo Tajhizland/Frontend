@@ -31,6 +31,13 @@ export default function GatewayEditor({product, gateway, label, refresh}: {
     const enabled = Number(product[`allow_${gateway}`]) === 1;
     const valid = percent.trim() !== "" && Number.isInteger(Number(percent)) && Number(percent) >= 0 && Number(percent) <= 100;
     const changed = Number(percent) !== savedPercent || percent.trim() === "";
+    const colorPrices = (product.colors ?? []).map(color => Number(color.price))
+        .filter(price => Number.isFinite(price) && price > 0);
+    const basePrice = colorPrices.length > 0 ? Math.min(...colorPrices) : null;
+    const hasMultiplePrices = new Set(colorPrices).size > 1;
+    const finalPrice = basePrice !== null && valid
+        ? basePrice + Math.round(basePrice * Number(percent) / 100) : null;
+    const formatPrice = (price: number) => `${new Intl.NumberFormat("fa-IR").format(price)} تومان`;
 
     const statusMutation = useApiMutation((value: number) => {
         const ids = [product.id];
@@ -110,6 +117,16 @@ export default function GatewayEditor({product, gateway, label, refresh}: {
                     {!valid ? "عدد صحیح بین ۰ تا ۱۰۰ وارد کنید" : changed ? "تغییر ثبت نشده" : "درصد فعلی · ۰ تا ۱۰۰"}
                 </p>
             </form>
+            <dl className="mt-2 space-y-2 border-t border-slate-200 pt-3 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <dt className="text-slate-500">قیمت اصلی{hasMultiplePrices ? " (از)" : ""}</dt>
+                    <dd className="font-medium tabular-nums text-slate-700">{basePrice !== null ? formatPrice(basePrice) : "قیمت ثبت نشده"}</dd>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <dt className="text-slate-500">پس از افزایش{hasMultiplePrices ? " (از)" : ""}</dt>
+                    <dd className="font-semibold tabular-nums text-teal-700">{finalPrice !== null ? formatPrice(finalPrice) : "—"}</dd>
+                </div>
+            </dl>
         </div>
     );
 }
