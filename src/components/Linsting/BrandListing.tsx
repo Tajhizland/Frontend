@@ -1,5 +1,5 @@
 "use client"
-import {normalizeContentHeadings} from "@/utils/seo";
+import {assetUrl, normalizeContentHeadings} from "@/utils/seo";
 import ShopPagination from "@/shared/Pagination/ShopPagination";
 import React, {useState, useEffect, useRef} from "react";
 import {useInfiniteQuery} from "@tanstack/react-query";
@@ -55,6 +55,10 @@ const BrandListing = ({response, url}: { response: BrandListingResponse, url: st
 
 
     const allProducts = data?.pages.flatMap((page) => page.products.data) || [];
+    const brandBanner = response.brand.banner?.trim();
+    const defaultBanner = response.banner.data[0];
+    const hasBanner = Boolean(brandBanner || defaultBanner);
+    const brandLogo = assetUrl("brand", response.brand.image?.trim());
 
     const changeFilter = async (value: number) => {
         if (filter === value) {
@@ -75,11 +79,9 @@ const BrandListing = ({response, url}: { response: BrandListingResponse, url: st
                     href: "brand/" + response.brand.url
                 }]}/>
 
-                {
-                    response.brand.banner && response.brand.banner != "" ?
-                        <div
-                            className={`relative w-full aspect-w-2 sm:aspect-w-3  lg:aspect-w-4 aspect-h-1 rounded-2xl overflow-hidden group border`}
-                        >
+                <div className="relative">
+                    {brandBanner ? (
+                        <div className="relative w-full aspect-w-2 sm:aspect-w-3 lg:aspect-w-4 aspect-h-1 rounded-2xl overflow-hidden group border">
                             <Image
                                 alt={response.brand.name}
                                 loading="eager"
@@ -87,13 +89,32 @@ const BrandListing = ({response, url}: { response: BrandListingResponse, url: st
                                 sizes="100vw"
                                 fill
                                 className="w-full h-full object-cover"
-                                src={`${process.env.NEXT_PUBLIC_IMAGE_BASE_URL}/brand-banner/${response.brand.banner}`}
+                                src={`${process.env.NEXT_PUBLIC_IMAGE_BASE_URL}/brand-banner/${brandBanner}`}
                             />
-
                         </div>
-                        :
-                        <SectionSingleBanner banner={response.banner.data[0]}/>
-                }
+                    ) : (
+                        <SectionSingleBanner banner={defaultBanner}/>
+                    )}
+                    {brandLogo && (
+                        <div
+                            className={`flex h-12 w-[38%] max-w-36 items-center justify-center bg-white px-3 py-1 sm:h-16 sm:max-w-44 sm:px-5 lg:h-20 lg:max-w-52 ${
+                                hasBanner
+                                    ? "absolute bottom-0 left-[7%] rounded-t-2xl sm:rounded-t-3xl"
+                                    : "ml-[7%] mr-auto rounded-2xl border border-neutral-200"
+                            }`}
+                        >
+                            <Image
+                                alt={response.brand.name}
+                                src={brandLogo}
+                                width={208}
+                                height={80}
+                                unoptimized
+                                loading="eager"
+                                className="h-full w-full object-contain"
+                            />
+                        </div>
+                    )}
+                </div>
 
                 <div className="space-y-10 lg:space-y-14">
                     {/* HEADING */}
